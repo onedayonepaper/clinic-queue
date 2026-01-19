@@ -1,0 +1,232 @@
+openapi: 3.0.3
+info:
+  title: Clinic Queue Call System API
+  version: 1.0.0
+servers:
+  - url: /api
+paths:
+  /rooms:
+    get:
+      summary: 진료실 목록
+      responses:
+        "200":
+          description: OK
+  /rooms/{roomId}/presence:
+    post:
+      summary: 진료실 부재/상태 변경
+      parameters:
+        - in: path
+          name: roomId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                presence:
+                  type: string
+                  enum: [AVAILABLE, AWAY]
+                note:
+                  type: string
+      responses:
+        "200":
+          description: OK
+
+  /tickets:
+    get:
+      summary: 대기표 목록 조회
+      parameters:
+        - in: query
+          name: roomId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+    post:
+      summary: 접수(대기표 생성)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clinicId, roomId, maskedName]
+              properties:
+                clinicId:
+                  type: string
+                  format: uuid
+                roomId:
+                  type: string
+                  format: uuid
+                maskedName:
+                  type: string
+                  example: "홍*동"
+                fullName:
+                  type: string
+                  example: "홍길동"
+                memoPrivate:
+                  type: string
+                  example: "초진, 알레르기"
+                priority:
+                  type: integer
+                  default: 0
+      responses:
+        "201":
+          description: Created
+
+  /tickets/{ticketId}:
+    patch:
+      summary: 대기표 수정(메모/우선순위 등)
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                memoPrivate:
+                  type: string
+                priority:
+                  type: integer
+      responses:
+        "200":
+          description: OK
+
+  /tickets/{ticketId}/call:
+    post:
+      summary: 호출(다음/특정 대기자 호출)
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  enum: [NORMAL, RECALL]
+                  default: NORMAL
+      responses:
+        "200":
+          description: OK
+
+  /tickets/{ticketId}/hold:
+    post:
+      summary: 보류
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+
+  /tickets/{ticketId}/resume:
+    post:
+      summary: 보류 해제(복귀)
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+
+  /tickets/{ticketId}/done:
+    post:
+      summary: 진료 완료
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+
+  /tickets/{ticketId}/cancel:
+    post:
+      summary: 접수 취소
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+
+  /settings/{clinicId}:
+    get:
+      summary: 병원 설정 조회(멘트/테마)
+      parameters:
+        - in: path
+          name: clinicId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+    patch:
+      summary: 병원 설정 변경(호출 멘트 커스텀 등)
+      parameters:
+        - in: path
+          name: clinicId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ttsEnabled:
+                  type: boolean
+                ttsTemplate:
+                  type: string
+                  example: "{name}님 {room}으로 들어와 주세요"
+                displayTheme:
+                  type: object
+      responses:
+        "200":
+          description: OK
